@@ -31,7 +31,7 @@ void main() {
       for (final t in ((tools['result']! as Map)['tools']! as List))
         (t as Map)['name'],
     ];
-    expect(names, ['render', 'error_code']);
+    expect(names, ['render', 'look', 'parity', 'error_code']);
     expect((await handleMcp(call(3, 'ping')))!['result'], isEmpty);
   });
 

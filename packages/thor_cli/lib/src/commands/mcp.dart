@@ -4,8 +4,8 @@ import 'package:args/command_runner.dart';
 
 import '../render/mcp.dart';
 
-/// `thor mcp`: an MCP server (stdio) with `render` and `error_code`, for
-/// AI agents. Register it once in your MCP client, e.g.
+/// `thor mcp`: an MCP server (stdio) with `render`, `look`, `parity` and
+/// `error_code`, for AI agents. Register it once in your MCP client, e.g.
 /// `<client> mcp add thor -- thor mcp --app .`.
 class McpCommand extends Command<int> {
   /// The command.
@@ -22,8 +22,8 @@ class McpCommand extends Command<int> {
 
   @override
   String get description =>
-      'MCP server (stdio) for AI agents: render a route or widget, explain '
-      'a THOR error code.';
+      'MCP server (stdio) for AI agents: render a route or widget, compare a '
+      'route with its original, explain a THOR error code.';
 
   @override
   Future<int> run() async {

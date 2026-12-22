@@ -328,6 +328,12 @@ void main() {
       expect(app.requests, isEmpty, reason: 'answered by the proxy');
     });
 
+    test('applied says up to when the changes are in', () async {
+      expect((await getStatus())['applied'], isNull);
+      proxy.applied = DateTime.fromMillisecondsSinceEpoch(1234);
+      expect((await getStatus())['applied'], 1234);
+    });
+
     test('open problems and a failed app show in it', () async {
       proxy.problem(
         'engine',

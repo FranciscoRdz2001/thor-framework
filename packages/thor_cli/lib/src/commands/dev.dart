@@ -327,7 +327,9 @@ class DevCommand extends Command<int> with ProjectCommand {
     _listenForExit();
     try {
       await _startWatchers();
+      final started = DateTime.now();
       await _startServer();
+      proxy.applied = started;
     } on Object {
       await _stop(exitProcess: false);
       rethrow;
@@ -604,6 +606,7 @@ class DevCommand extends Command<int> with ProjectCommand {
           // Its own writes (`*.thor.dart`) arrive as changes too.
           await Future<void>.delayed(const Duration(milliseconds: 150));
         }
+        final taken = DateTime.now();
         final changes = {..._pending};
         _pending.clear();
         final restart = _restartBecause;
@@ -616,6 +619,7 @@ class DevCommand extends Command<int> with ProjectCommand {
           // end the run: the next save applies again.
           _survive(e, stack);
         }
+        _proxy?.applied = taken;
       }
       await _restartWorker();
     } finally {

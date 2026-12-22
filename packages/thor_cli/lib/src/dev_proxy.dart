@@ -159,6 +159,11 @@ class DevProxy {
   /// for; connecting later with another means it missed a change.
   String get stamp => '$run.$_reloads';
 
+  /// Every change saved before this moment is in what the app serves (or in
+  /// its [failure]): a tool that just wrote a file waits for a later one, so
+  /// it never looks at the code of before.
+  DateTime? applied;
+
   final _servers = <HttpServer>[];
   final _client = HttpClient()..autoUncompress = false;
   final _listeners = <HttpResponse>{};
@@ -253,7 +258,8 @@ class DevProxy {
   /// events), `state` (`ready`, `restarting` or `failed`), `ok` (ready and
   /// no error open), `failure` (why the app is not running, or null) and
   /// `problems` (every open finding: `key`, `severity`, `title`,
-  /// `message`, and the file and line when there are). Also sent as the
+  /// `message`, and the file and line when there are), and `applied` (see
+  /// [applied], in milliseconds since the epoch). Also sent as the
   /// `result` event right after each `reload` on [eventsPath], and by `GET`
   /// [statusPath].
   Map<String, Object?> get status {
@@ -269,6 +275,7 @@ class DevProxy {
       'state': state,
       'ok': state == 'ready' && !hasErrors,
       'failure': _failure,
+      'applied': applied?.millisecondsSinceEpoch,
       'problems': [
         for (final MapEntry(:key, :value) in _problems.entries)
           for (final e in value) {'key': key, ...e},

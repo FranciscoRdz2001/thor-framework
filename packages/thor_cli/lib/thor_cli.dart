@@ -8,12 +8,15 @@ import 'package:args/command_runner.dart';
 import 'src/commands/add.dart';
 import 'src/commands/analyze.dart';
 import 'src/commands/build.dart';
+import 'src/commands/capture.dart';
 import 'src/commands/create.dart';
 import 'src/commands/deploy.dart';
 import 'src/commands/dev.dart';
 import 'src/commands/doctor.dart';
 import 'src/commands/fonts.dart';
+import 'src/commands/look.dart';
 import 'src/commands/mcp.dart';
+import 'src/commands/parity.dart';
 import 'src/commands/preview.dart';
 import 'src/commands/render.dart';
 import 'src/commands/test.dart';
@@ -114,6 +117,9 @@ CommandRunner<int> thorRunner() =>
       ..addCommand(PreviewCommand())
       ..addCommand(DeployCommand())
       ..addCommand(RenderCommand())
+      ..addCommand(CaptureCommand())
+      ..addCommand(LookCommand())
+      ..addCommand(ParityCommand())
       ..addCommand(TestCommand())
       ..addCommand(AnalyzeCommand())
       ..addCommand(FormatCommand())
