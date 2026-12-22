@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../parity/session.dart';
 import '../run.dart';
 import '../workspace.dart';
 import 'render.dart';
@@ -65,6 +66,71 @@ const mcpTools = [
     },
   },
   {
+    'name': 'look',
+    'description':
+        'The original page (frozen before with `thor capture`) and a route '
+        'side by side, as a picture per width (the one that differs the '
+        'most attached as an image), with the share of pixels that differ '
+        'in the page and in each 700 px band. This is what says whether a '
+        'page is done. Needs `thor dev` running; it waits for the last save '
+        'to be applied, so call it right after editing. The browser stays '
+        'open between calls.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'route': {'type': 'string', 'description': 'Path, e.g. /about.'},
+        'app': {
+          'type': 'string',
+          'description': 'The app folder; default: the server\'s app.',
+        },
+        'widths': {
+          'type': 'array',
+          'items': {'type': 'integer', 'minimum': 200, 'maximum': 4000},
+          'description': 'Default: every captured width.',
+        },
+        'y': {
+          'type': 'integer',
+          'minimum': 0,
+          'description':
+              'Where the pictured band starts. Default: the band that '
+              'differs the most.',
+        },
+      },
+      'required': ['route'],
+    },
+  },
+  {
+    'name': 'parity',
+    'description':
+        'What a route still lacks to be the original page (frozen before '
+        'with `thor capture`): open goals, the ones that show the most '
+        'first, each with the wanted value, the one there is, what adds up '
+        'to each, and the widget and app file:line to edit. Needs `thor dev` '
+        'running; it waits for the last save to be applied, so call it right '
+        'after editing. The browser stays open between calls.',
+    'inputSchema': {
+      'type': 'object',
+      'properties': {
+        'route': {'type': 'string', 'description': 'Path, e.g. /about.'},
+        'app': {
+          'type': 'string',
+          'description': 'The app folder; default: the server\'s app.',
+        },
+        'widths': {
+          'type': 'array',
+          'items': {'type': 'integer', 'minimum': 200, 'maximum': 4000},
+          'description': 'Default: every captured width.',
+        },
+        'limit': {'type': 'integer', 'description': 'Goals. Default 25.'},
+        'pixels': {
+          'type': 'boolean',
+          'description': 'Also the share of different pixels. Slower.',
+        },
+      },
+      'required': ['route'],
+    },
+  },
+  {
     'name': 'error_code',
     'description':
         'Explain a THOR-xxx error code: what happened, why, and the '
@@ -103,6 +169,10 @@ Future<void> serveMcp({
     final reply = await handleMcp(message, defaultApp: defaultApp);
     if (reply != null) output.writeln(jsonEncode(reply));
   }
+  for (final session in _parities.values) {
+    await session.close();
+  }
+  _parities.clear();
 }
 
 /// The answer to one JSON-RPC [message], or null for a notification.
@@ -141,6 +211,8 @@ Future<Map<String, Object?>?> handleMcp(
         final content = await IOOverrides.runZoned(
           () => switch (name) {
             'render' => _render(args, defaultApp),
+            'look' => _look(args, defaultApp),
+            'parity' => _parity(args, defaultApp),
             'error_code' => _errorCode(args),
             _ => throw ThorException('Unknown tool "$name".'),
           },
@@ -216,6 +288,74 @@ Future<List<Map<String, Object?>>> _render(
         'mimeType': 'image/png',
         'data': base64Encode(File(shots.first.path).readAsBytesSync()),
       },
+  ];
+}
+
+/// The open comparisons by the folder of their originals: each keeps its
+/// browser until the server ends.
+final _parities = <String, ParitySession>{};
+
+/// The app, the route, the widths and the open comparison a call names.
+({Project app, String route, List<int>? widths, ParitySession session})
+_comparison(Map<String, Object?> args, String? defaultApp) {
+  final app = Project.find(args['app'] as String? ?? defaultApp);
+  if (app == null) {
+    throw ThorException(
+      'No thor app: pass "app" (a folder) or start `thor mcp` in one.',
+    );
+  }
+  final route = args['route'];
+  if (route is! String) throw ThorException('"route" is needed.');
+  final dir = p.join(app.dir, 'parity');
+  return (
+    app: app,
+    route: route,
+    widths: args['widths'] is List
+        ? [for (final w in args['widths']! as List) (w as num).toInt()]
+        : null,
+    session: _parities[dir] ??= ParitySession(ParitySpec(Directory(dir))),
+  );
+}
+
+Future<List<Map<String, Object?>>> _look(
+  Map<String, Object?> args,
+  String? defaultApp,
+) async {
+  final (:app, :route, :widths, :session) = _comparison(args, defaultApp);
+  final looks = await session.look(
+    app,
+    route,
+    widths: widths,
+    y: (args['y'] as num?)?.toInt(),
+  );
+  final worst = looks.reduce((a, b) => b.percent > a.percent ? b : a);
+  return [
+    {
+      'type': 'text',
+      'text': [route, for (final l in looks) l.toText()].join('\n'),
+    },
+    {
+      'type': 'image',
+      'mimeType': 'image/png',
+      'data': base64Encode(File(worst.picture).readAsBytesSync()),
+    },
+  ];
+}
+
+Future<List<Map<String, Object?>>> _parity(
+  Map<String, Object?> args,
+  String? defaultApp,
+) async {
+  final (:app, :route, :widths, :session) = _comparison(args, defaultApp);
+  final result = await session.check(
+    app,
+    route,
+    widths: widths,
+    pixels: args['pixels'] == true,
+  );
+  final limit = (args['limit'] as num?)?.toInt() ?? 25;
+  return [
+    {'type': 'text', 'text': result.toText(limit: limit)},
   ];
 }
 
