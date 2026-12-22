@@ -23,6 +23,7 @@ thor <command> [arguments] [options]
 | [`thor build`](#thor-build), [`thor export`](#thor-export) | build the production version or a static site |
 | `thor preview`, `thor deploy init` | serve the built version and write a hosting's configuration ([Build and deploy](#build-and-deploy)) |
 | [`thor render`](#thor-render), [`thor mcp`](#thor-mcp) | inspect a page without opening the browser, also for AI agents |
+| [`thor capture`](#thor-capture), [`thor look`](#thor-look), [`thor parity`](#thor-parity) | port a page that exists: freeze it and compare your route with it |
 | [`thor doctor`](#thor-doctor), [`thor fonts`](#thor-fonts) | check the environment and subset fonts |
 
 A Thor project is a Dart package that depends on `thor_ui`. With no argument, each command uses the project in the current folder or the nearest one above it, so `thor dev` works from `lib/modules/home/`. `dev`, `build`, `export`, `preview`, `deploy init` and `doctor` accept the project path (`thor dev ../shop`); `add` and `render` use `--project` or `--app`. A command that fails exits with a non-zero code and explains what to do.
@@ -179,7 +180,7 @@ Runs the app, requests the route and stops it. It reports the status and the siz
 
 ### `thor mcp`
 
-Exposes `thor render` and the error pages as an [MCP](https://modelcontextprotocol.io) server, so an AI agent can see what it built. Its tools are `render` and `error_code`. Register it in your agent as a stdio MCP server; with the usual JSON configuration:
+Exposes `thor render`, [`thor look`](#thor-look), [`thor parity`](#thor-parity) and the error pages as an [MCP](https://modelcontextprotocol.io) server, so an AI agent can see what it built. Its tools are `render`, `look`, `parity` and `error_code`. Register it in your agent as a stdio MCP server; with the usual JSON configuration:
 
 ```json
 {
@@ -188,6 +189,40 @@ Exposes `thor render` and the error pages as an [MCP](https://modelcontextprotoc
   }
 }
 ```
+
+## Port a page that exists
+
+To move a site to Thor, freeze each page once and compare your route with it after every change. The three commands need Chrome or Chromium installed (`THOR_CHROME` points to another executable), and `look` and `parity` use the running `thor dev`, or the server in `--url`.
+
+### `thor capture`
+
+```bash
+thor capture https://example.com/pricing            # original of /pricing, in parity/
+thor capture https://example.com/es/precios --route /pricing
+thor capture https://example.com/pricing --widths 390,768,1440
+```
+
+Opens the page and saves what it shows as the original of a route: a screenshot and the position, size and style of its texts, images and controls, in `parity/` of the project (`--spec` changes the folder). The route is the URL's path unless you pass `--route`. By default it captures 390, 700, 820, 1100 and 1440 px, one width in each range that the common breakpoints leave, so a responsive rule you did not port shows up. Requests to analytics services are blocked.
+
+An original is not edited by hand: if the page changes, capture it again. It holds the page's texts and images, so decide whether `parity/` goes in your repository.
+
+### `thor look`
+
+```bash
+thor look /pricing                      # every captured width
+thor look /pricing --widths 820 --y 700 # one width, from 700 px down
+```
+
+Writes a picture with the original on the left and Thor on the right, and reports the percentage of pixels that differ at each width. Without `--y`, the picture shows the part that differs the most. It waits for `thor dev` to apply your last change before it looks. Data that changes between the two pages (prices, dates, lists) counts as a difference.
+
+### `thor parity`
+
+```bash
+thor parity /pricing
+thor parity /pricing --gate             # exit 1 while something is open, for CI
+```
+
+Lists what the route still lacks, with the wanted value, the current one and the widget's file and line. It is a hint of where to look: it can report a difference that no pixel shows, so decide with `thor look`. `--pixels` adds the percentage and `--limit` sets how many items to print.
 
 ## Maintenance
 

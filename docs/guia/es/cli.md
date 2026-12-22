@@ -23,6 +23,7 @@ thor <command> [arguments] [options]
 | [`thor build`](#thor-build), [`thor export`](#thor-export) | compilan la versión de producción o un sitio estático |
 | `thor preview`, `thor deploy init` | sirven la versión compilada y escriben la configuración de un hosting ([Compilar y publicar](#compilar-y-publicar)) |
 | [`thor render`](#thor-render), [`thor mcp`](#thor-mcp) | inspeccionan una página sin abrir el navegador, también para agentes de IA |
+| [`thor capture`](#thor-capture), [`thor look`](#thor-look), [`thor parity`](#thor-parity) | migran una página que ya existe: la congelan y comparan tu ruta con ella |
 | [`thor doctor`](#thor-doctor), [`thor fonts`](#thor-fonts) | revisan el entorno y recortan fuentes |
 
 Un proyecto de Thor es un paquete de Dart que depende de `thor_ui`. Sin argumento, cada comando usa el proyecto de la carpeta actual o el más cercano hacia arriba, así que `thor dev` funciona desde `lib/modules/home/`. `dev`, `build`, `export`, `preview`, `deploy init` y `doctor` aceptan la ruta del proyecto (`thor dev ../shop`); `add` y `render` usan `--project` o `--app`. Un comando que falla termina con un código distinto de 0 y explica qué hacer.
@@ -179,7 +180,7 @@ Ejecuta la app, pide la ruta y la detiene. Informa el estado y el tamaño del HT
 
 ### `thor mcp`
 
-Expone `thor render` y las páginas de error como un servidor [MCP](https://modelcontextprotocol.io), para que un agente de IA vea lo que construyó. Sus herramientas son `render` y `error_code`. Regístralo en tu agente como un servidor MCP por stdio; con la configuración JSON habitual:
+Expone `thor render`, [`thor look`](#thor-look), [`thor parity`](#thor-parity) y las páginas de error como un servidor [MCP](https://modelcontextprotocol.io), para que un agente de IA vea lo que construyó. Sus herramientas son `render`, `look`, `parity` y `error_code`. Regístralo en tu agente como un servidor MCP por stdio; con la configuración JSON habitual:
 
 ```json
 {
@@ -188,6 +189,40 @@ Expone `thor render` y las páginas de error como un servidor [MCP](https://mode
   }
 }
 ```
+
+## Migrar una página que ya existe
+
+Para llevar un sitio a Thor, congela cada página una vez y compara tu ruta con ella después de cada cambio. Los tres comandos necesitan Chrome o Chromium instalado (`THOR_CHROME` apunta a otro ejecutable), y `look` y `parity` usan el `thor dev` en marcha, o el servidor de `--url`.
+
+### `thor capture`
+
+```bash
+thor capture https://example.com/pricing            # original of /pricing, in parity/
+thor capture https://example.com/es/precios --route /pricing
+thor capture https://example.com/pricing --widths 390,768,1440
+```
+
+Abre la página y guarda lo que muestra como el original de una ruta: una captura y la posición, el tamaño y el estilo de sus textos, imágenes y controles, en `parity/` del proyecto (`--spec` cambia la carpeta). La ruta es la de la URL, salvo que pases `--route`. Por defecto captura 390, 700, 820, 1100 y 1440 px, un ancho en cada rango que dejan los breakpoints comunes, para que se note una regla responsive que no migraste. Las peticiones a servicios de analítica se bloquean.
+
+Un original no se edita a mano: si la página cambia, captúrala otra vez. Contiene los textos y las imágenes de la página, así que decide si `parity/` va en tu repositorio.
+
+### `thor look`
+
+```bash
+thor look /pricing                      # every captured width
+thor look /pricing --widths 820 --y 700 # one width, from 700 px down
+```
+
+Escribe una imagen con el original a la izquierda y Thor a la derecha, e informa el porcentaje de píxeles distintos en cada ancho. Sin `--y`, la imagen muestra la parte que más difiere. Antes de mirar, espera a que `thor dev` aplique tu último cambio. Los datos que cambian entre las dos páginas (precios, fechas, listas) cuentan como diferencia.
+
+### `thor parity`
+
+```bash
+thor parity /pricing
+thor parity /pricing --gate             # exit 1 while something is open, for CI
+```
+
+Enumera lo que le falta a la ruta, con el valor buscado, el actual y el archivo y la línea del widget. Es una pista de dónde mirar: puede informar una diferencia que ningún píxel muestra, así que decide con `thor look`. `--pixels` agrega el porcentaje y `--limit` fija cuántos puntos imprime.
 
 ## Mantenimiento
 

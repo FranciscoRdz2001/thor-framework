@@ -40,7 +40,9 @@ The full reference, with every option, is
 | `thor export [project] [--base-url <url>]` | A server app as static files in `build/site`: runs `bin/export.dart` in release mode and shortens class names. The export fails on a page that doesn't answer 200 or an internal link or anchor that leads nowhere. |
 | `thor preview [project]` | Serves the release like a host would: `build/site` with clean URLs (`/about` → `about.html`) and `404.html`, or runs `build/server`. Port 4400, or the next free one. |
 | `thor deploy init <target>` | Writes a hosting's configuration (`docker`, `fly`, `railway`, `render`, `cloudflare-pages`, `vercel`, `netlify`). |
-| `thor render`, `thor mcp` | Render a page without a browser; `mcp` serves the same tools to AI agents over MCP. |
+| `thor render`, `thor mcp` | Render a page without a browser; `mcp` serves `render`, `look`, `parity` and the error pages to AI agents over MCP. |
+| `thor capture <url>` | Freezes what a page that exists shows, as the original of a route, in `parity/`. Needs Chrome or Chromium. |
+| `thor look <route>`, `thor parity <route>` | Compare a route of the running `thor dev` with its original: a side by side picture with the percentage of different pixels, or the list of what is missing with its file and line. |
 | `thor fonts subset\|metrics` | Trim a font to `woff2`, or compute its `FontFallback` values. |
 | `thor doctor [project] [--fix]` | Checks the Dart SDK, the workspace list, resolved dependencies, the route table (`lib/router.dart`), the static entry (`lib/main.server.dart`) and `web/`. `--fix` applies the safe fixes: joins the workspace, runs `pub get`, creates `web/`, syncs package files and clears the build cache. |
 

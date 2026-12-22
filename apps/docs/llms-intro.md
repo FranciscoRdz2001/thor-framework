@@ -8,4 +8,5 @@ Rules an agent needs first:
 - Forms: a `const FormSchema` of typed fields validates on the server with the browser's rules; returning the failed form from an action is a 422.
 - Environment: `lib/env.dart` with a `const EnvSchema` (typed, checked at startup; secrets never reach HTML).
 - Responsive: `.when(medium: …)` on the value (`EdgeInsets`, `GridLayout`, `FlexLayout`, `StyleProps`), `LayoutScope` + `.when(container: {440: …})` for container queries. No raw CSS strings.
-- See a page: `thor render /route` (HTML, CSS, errors with THOR codes, layout warnings with file:line, accessibility tree, screenshots). MCP: `thor mcp` (tools `render`, `error_code`).
+- See a page: `thor render /route` (HTML, CSS, errors with THOR codes, layout warnings with file:line, accessibility tree, screenshots). MCP: `thor mcp` (tools `render`, `look`, `parity`, `error_code`).
+- Port a page that exists: `thor capture <url>` once, then `thor look /route` after each change (original and Thor side by side, percentage of different pixels per width). `thor parity /route` hints at what is missing, with file:line; decide by the pixels.
