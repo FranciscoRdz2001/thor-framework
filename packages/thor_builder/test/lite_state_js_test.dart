@@ -1457,7 +1457,8 @@ globalThis.queueMicrotask = (f) => f();
 
   test('state(localScope:) of a late scope field, long and short names, '
       'against a storage that is not called `store`', () async {
-    const source = '''
+    const source =
+        '''
 $_header
 class CartState extends ThorState {
   late final store = state('shop-a');
