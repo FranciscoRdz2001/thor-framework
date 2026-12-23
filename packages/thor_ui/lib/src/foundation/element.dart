@@ -21,6 +21,7 @@ import '../core/framework.dart' show wrapKeepsTag;
 import 'bound_lengths.dart' show boundLengthAttributes;
 import 'child_rules.dart';
 import 'errors.dart';
+import 'nested_style.dart';
 import 'parent_data.dart'
     show RowWrapWith, WrapData, mergeAttributes, splitNestedAttributes;
 import 'row_bind.dart' show bindRowMarkers;
@@ -176,7 +177,7 @@ class _ThorElement {
     // The class is a pure function of these inputs: computed once per
     // distinct inputs in the process (merges, dark-mode and breakpoint
     // variants), then shared by every element and request that has them.
-    final style =
+    final whole =
         knownElementStyle(
           layer: layer,
           capsWidth: capsW,
@@ -194,6 +195,22 @@ class _ThorElement {
           layer,
           _computeStyle(wrap, granted, flexible, capsWidth: capsW),
         );
+    // Nested in the wrapper's tag, the parent lays out that tag's box.
+    final (box, style) = nestIn == null
+        ? (null, whole)
+        : splitNestedStyle(
+            whole,
+            tag: tag,
+            attributes: attributes ?? const {},
+            tagCss: wrap!.baseCss,
+            ratioOfParent:
+                (granted?.containsKey('aspect-ratio') ?? false) &&
+                ![
+                  css,
+                  wrap.css,
+                  wrap.classCss,
+                ].any((own) => own.containsKey('aspect-ratio')),
+          );
     final own = style.css;
     final allConditions = style.conditions;
 
@@ -275,14 +292,23 @@ class _ThorElement {
     );
     // A `BoundLength` the class reads: its binding and first value go on
     // this element, wherever the value came from.
-    final bound = style.boundLengths;
-    final rowReads = style.rowLengths;
-    final withRow = rowReads.isEmpty
-        ? merged
-        : mergeAttributes(merged, _rowLengthAttributes(context, rowReads));
-    final withBound = bound.isEmpty
-        ? withRow
-        : mergeAttributes(withRow, boundLengthAttributes(bound));
+    // (On the tag around it, when nested: both inherit it.)
+    final bound = whole.boundLengths;
+    final rowReads = whole.rowLengths;
+    Map<String, String> withLengths(Map<String, String> attributes) {
+      final withRow = rowReads.isEmpty
+          ? attributes
+          : mergeAttributes(
+              attributes,
+              _rowLengthAttributes(context, rowReads),
+            );
+      return bound.isEmpty
+          ? withRow
+          : mergeAttributes(withRow, boundLengthAttributes(bound));
+    }
+
+    final withBound = box == null ? withLengths(merged) : merged;
+    final boxAttributes = box == null ? nestedTag : withLengths(nestedTag);
     // Shared, never modified: the node only reads it.
     final attrs = debug || boundary
         ? {
@@ -339,11 +365,12 @@ class _ThorElement {
           ?generated,
         ], resolvedTag);
       }
-      if (nestIn != null) useEngineStates(registry, nestedTag);
+      if (nestIn != null) useEngineStates(registry, boxAttributes);
       return _nest(
         nestIn,
+        box,
         wrap,
-        nestedTag,
+        boxAttributes,
         _dom(resolvedTag, elementClasses, null, attrs, kids),
         registry: registry,
       );
@@ -357,8 +384,9 @@ class _ThorElement {
     if (allConditions.isEmpty) {
       return _nest(
         nestIn,
+        box,
         wrap,
-        nestedTag,
+        boxAttributes,
         _dom(
           resolvedTag,
           allClasses,
@@ -385,8 +413,9 @@ class _ThorElement {
       Widget.element(tag: 'style', children: [RawText(local.rules)]),
       _nest(
         nestIn,
+        box,
         wrap,
-        nestedTag,
+        boxAttributes,
         _dom(
           resolvedTag,
           [...allClasses, local.className],
@@ -479,29 +508,50 @@ class _ThorElement {
   }
 
   /// [element] inside a [tag] carrying the wrapper's attributes (see
-  /// `_keepsTag`), laid out like the element alone.
+  /// `_keepsTag`), which takes the place the element takes alone: [box] (see
+  /// [splitNestedStyle]).
   static Widget _nest(
     String? tag,
+    ElementStyle? box,
     WrapData? wrap,
     Map<String, String> tagAttributes,
     Widget element, {
     ThorStyleRegistry? registry,
   }) {
-    if (tag == null) return element;
-    // The wrapper's own defaults (a link's color reset) belong to it.
-    final css = {'display': 'inline-flex', ...wrap!.baseCss};
-    return Widget.element(
+    if (tag == null || box == null) return element;
+    if (registry != null) {
+      final floor = wrap?.floorCss ?? const {};
+      return Widget.element(
+        tag: tag,
+        classes: [
+          ?classForElementStyle(registry, box),
+          if (floor.isNotEmpty) registry.classFor(floor, layer: ThorLayer.base),
+        ].nonNulls.join(' '),
+        attributes: bindRowMarkers(tagAttributes),
+        children: [element],
+      );
+    }
+    // Without a ThorApp: inline, or a scoped class when it has conditions.
+    final local = box.conditions.isEmpty
+        ? null
+        : ThorStyleRegistry.local(
+            box.css,
+            conditions: box.conditions,
+            layer: box.layer,
+          );
+    final nested = Widget.element(
       tag: tag,
-      classes: registry == null
-          ? null
-          : wrap.floorCss.isEmpty
-          ? registry.classFor(css)
-          : '${registry.classFor(css)} '
-                '${registry.classFor(wrap.floorCss, layer: ThorLayer.base)}',
-      styles: registry == null ? Styles(raw: css) : null,
+      classes: local?.className,
+      styles: local == null ? Styles(raw: box.css.sanitized) : null,
       attributes: bindRowMarkers(tagAttributes),
       children: [element],
     );
+    return local == null
+        ? nested
+        : Widget.fragment([
+            Widget.element(tag: 'style', children: [RawText(local.rules)]),
+            nested,
+          ]);
   }
 
   Widget _dom(
