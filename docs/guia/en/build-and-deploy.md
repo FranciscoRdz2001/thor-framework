@@ -92,12 +92,14 @@ What you deploy is `build/server` together with `build/public` and `build/images
 | `PORT` | the port; the `thor create` template reads it from there, as Fly, Railway and Render expect |
 | `SECURE_COOKIES` | `true` forces `Secure` on cookies and `false` removes it; when unset, it follows the request (HTTPS or `X-Forwarded-Proto`) |
 | `ISOLATES` | how many isolates; by default one per core, up to 4 |
+| `THOR_IMAGE_CACHE` | the folder of the converted [pictures of other sites](components-content.md#pictures-of-another-site); by default `build/remote_images` |
 | `DART_VM_OPTIONS` | VM options; `build/run.sh` and the `Dockerfile` include the ones needed with more than 4 isolates |
 
 - **Health:** `GET /_thor/health` responds `200 {"status":"ok"}` while the server is serving and `503` while shutting down. `ThorServer(healthPath: null)` disables it.
 - **Graceful shutdown:** on `SIGTERM` or Ctrl-C, the server stops accepting connections, finishes in-flight requests (up to `shutdownTimeout`, 8 s) and exits.
 - **Compression:** the server gzips HTML and text files. For Brotli, put a CDN or a proxy in front that does it (Caddy, nginx, Cloudflare).
 - **Page cache:** a page with `cache:` shares its HTML across requests without a session ([Server and actions](server-and-actions.md#caching-and-metadata)).
+- **Pictures of other sites:** with `thor.images.remote`, the server needs `cwebp` and a folder it can write in (up to 512 MB; the oldest leave first). The `Dockerfile` of `thor deploy init` includes both. Converting uses CPU the first time someone asks for a picture; with a CDN in front, only that time.
 - **Behind a CDN:** a `LazyPiece` requests its part on the same route with `?thor-piece=<id>`. Configure the CDN to include `thor-piece` in its cache key.
 
 ## `thor deploy init`

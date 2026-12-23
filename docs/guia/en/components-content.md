@@ -86,6 +86,26 @@ While the image loads, or if it fails, another widget is shown:
 
 > **Difference from Flutter:** `error` is an `ImageLoadError` with the URL, without a `stackTrace`, and `loadingBuilder` is called only once, without progress. Without JavaScript, the browser shows its broken image with the alt text.
 
+### Pictures of another site
+
+A picture from a CMS, an API or another domain arrives with whatever weight and size it has there. Name those sites in `pubspec.yaml` and the app's server delivers them as WebP, at the width each screen uses:
+
+```yaml
+thor:
+  images:
+    widths: [320, 640, 1280, 1920]   # px; also those of web/images/
+    remote: [cdn.example.com]        # hosts; nothing else is fetched
+```
+
+`Image.network` doesn't change: a picture from one of those sites gets the `srcset`. The server downloads the original once, converts it with `cwebp` and keeps the result on disk.
+
+- **Say how big it is.** It needs `width`, `height` or `sizes`; without any, the picture is drawn with its own pixels and stays as it is. So does one with `BoxFit.none` or `BoxFit.scaleDown`.
+- **When it fills a box,** with `width: double.infinity` and a height (or a `fit`), the browser measures the box and picks the width. One that can't takes the screen's: `sizes: '50vw'` says it yourself.
+- **A picture is never lost.** If the site doesn't answer, the conversion fails or the original is lighter, the browser gets the original. SVGs, GIFs and animations are not converted.
+- **It is renewed daily.** If you change a picture without changing its URL, the new one can take a day to show.
+
+> **Important:** It needs a server with `cwebp` installed (`brew install webp`, `apt install webp`); without it the pictures go out as they are and the console says so. A site exported with `thor export` keeps the originals too. What production needs is in [Build and deploy](build-and-deploy.md#server).
+
 ### HtmlWidget
 
 :::bench cat-html-widget

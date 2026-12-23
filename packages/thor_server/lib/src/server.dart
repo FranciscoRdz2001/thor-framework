@@ -5,12 +5,15 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:math';
 
+import '../image_manifest.dart';
 import 'cache_bus.dart';
 import 'dev.dart';
 import 'handler.dart';
 import 'host_check.dart';
 import 'http_types.dart';
+import 'image_manifest_io.dart';
 import 'middleware.dart' show SecurityHeaders;
+import 'remote_images.dart';
 import 'request.dart';
 import 'static_files.dart';
 
@@ -167,6 +170,20 @@ class ThorServer {
 
   final StaticFiles? _files;
 
+  // The pictures of other sites, for the manifest the pages render with
+  // (`thor dev` reads it again when it changes).
+  RemoteImageServer? _remoteImages;
+  ImageManifest? _remoteImagesOf;
+
+  RemoteImageServer? _remoteImageServer() {
+    final manifest = currentImageManifest();
+    if (!identical(manifest, _remoteImagesOf)) {
+      _remoteImagesOf = manifest;
+      _remoteImages = RemoteImageServer.of(manifest);
+    }
+    return _remoteImages;
+  }
+
   ThorResponse _secured(ThorResponse r) => securityHeaders?.apply(r) ?? r;
 
   // Whether `Host` is one of [allowedHosts].
@@ -250,6 +267,17 @@ class ThorServer {
         );
         await res.close();
         return;
+      }
+      if (path == RemoteImages.path && method.isRead) {
+        if (_remoteImageServer() case final images?) {
+          final image = await images.respond(
+            http.uri,
+            ifNoneMatch: _joined(http.headers, 'if-none-match'),
+          );
+          _write(res, _secured(image), head: method == HttpMethod.head);
+          await res.close();
+          return;
+        }
       }
       if (method.isRead && _files != null) {
         final file = await _files.lookup(

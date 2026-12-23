@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../image_manifest.dart';
 import 'dev.dart';
+import 'remote_images.dart' show findWebpEncoder;
 
 /// Where a build leaves the manifest of a server app, relative to the app.
 const imageManifestPath = 'build/images.json';
@@ -13,11 +14,22 @@ ImageManifest? _current;
 /// `thor dev` it is read again after every hot reload: `thor dev`
 /// re-measures `web/images/` when an image changes and reloads, so a new
 /// image gets its size and `srcset` without a restart.
+///
+/// Without `cwebp` on this machine the pictures of other sites stay as they
+/// are ([ImageManifest.remote] is `null`), and the log says so once.
 ImageManifest currentImageManifest() {
   final known = _current;
   if (known != null) return known;
   if (ThorDev.enabled) ThorDev.onReassemble(_forgetImageManifest);
-  return _current = loadImageManifest();
+  final manifest = loadImageManifest();
+  if (manifest.remote == null || findWebpEncoder() != null) {
+    return _current = manifest;
+  }
+  stderr.writeln(
+    '[thor] thor.images.remote needs cwebp on PATH (brew install webp, apt '
+    'install webp): the pictures of other sites are not resized.',
+  );
+  return _current = manifest.withRemote(null);
 }
 
 void _forgetImageManifest() => _current = null;

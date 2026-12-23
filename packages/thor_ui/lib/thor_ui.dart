@@ -95,7 +95,7 @@ export 'package:thor_engine/thor_engine.dart'
         state,
         untracked;
 export 'package:thor_server/image_manifest.dart'
-    show ImageEntry, ImageManifest, ImageVariant;
+    show ImageEntry, ImageManifest, ImageVariant, RemoteImages;
 export 'package:thor_server/server_messages.dart' show ServerMessages;
 export 'package:thor_server/thor_server.dart' show RouteUrl;
 export 'package:thor_style/thor_style.dart';

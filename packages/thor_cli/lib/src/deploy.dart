@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'errors.dart';
+import 'images.dart' show ImagesConfig;
 import 'resources.dart';
 import 'run.dart' show ThorException;
 import 'workspace.dart';
@@ -198,6 +199,7 @@ DeployPlan _serverPlan(Project project, DeployTarget target, String image) {
   final src = app == '.' ? '/src' : '/src/$app';
   final activate = _activateThor(project, context);
   final images = _imageTools(project);
+  final remote = _resizesRemoteImages(project);
   // What the server reads at run time (`thor: resources:`, `thor: sdk:`).
   final resources = ServerResources(project);
   final bundles = resources.declared().isNotEmpty || resources.wantsSdk;
@@ -231,11 +233,16 @@ RUN $activate
 WORKDIR $src
 RUN dart pub global run thor_cli:thor build
 RUN dart compile exe deploy/healthcheck.dart -o build/healthcheck
-
+${remote ? r'''
+# cwebp with the libraries it links and a folder it can write in: the
+# server resizes the pictures of other sites (thor.images.remote).
+RUN mkdir -p /webp/tmp && chmod 1777 /webp/tmp \
+    && cp --parents -L /usr/bin/cwebp $(ldd /usr/bin/cwebp | grep -o '/[^ ]*') /webp
+''' : ''}
 FROM scratch
 # The C runtime the Dart executable needs (the SDK image ships it).
 COPY --from=build /runtime/ /
-WORKDIR /app
+${remote ? 'COPY --from=build /webp/ /\nENV PATH=/usr/bin THOR_IMAGE_CACHE=/tmp/thor-images\n' : ''}WORKDIR /app
 COPY --from=build $src/build/server build/server
 COPY --from=build $src/build/healthcheck build/healthcheck
 COPY --from=build $src/build/public build/public
@@ -421,6 +428,11 @@ String _activateThor(Project project, String context) {
   }
   return 'dart pub global activate thor_cli';
 }
+
+/// Whether the app's server resizes the pictures of other sites
+/// (`thor.images.remote`): its container needs `cwebp` too.
+bool _resizesRemoteImages(Project project) =>
+    ImagesConfig.of(project).remote.isNotEmpty;
 
 /// Debian packages the image step needs: `webp` when the app declares
 /// `thor.images`, ImageMagick when it asks for AVIF.

@@ -830,8 +830,10 @@ router	ImageManifest.empty	ImageManifest empty
 router	ImageManifest.fromJson	ImageManifest.fromJson(Object? json)
 router	ImageManifest.images	Map<String, ImageEntry> images
 router	ImageManifest.isEmpty	bool get isEmpty
-router	ImageManifest.new	ImageManifest(Map<String, ImageEntry> images)
+router	ImageManifest.new	ImageManifest(Map<String, ImageEntry> images, {RemoteImages? remote})
+router	ImageManifest.remote	RemoteImages? remote
 router	ImageManifest.toJson	Map<String, Object?> toJson()
+router	ImageManifest.withRemote	ImageManifest withRemote(RemoteImages? remote)
 router	ImageVariant	class
 router	ImageVariant.new	ImageVariant({required int width, required String type, required String src})
 router	ImageVariant.src	String src
@@ -2809,8 +2811,10 @@ thor_server	ImageManifest.empty	ImageManifest empty
 thor_server	ImageManifest.fromJson	ImageManifest.fromJson(Object? json)
 thor_server	ImageManifest.images	Map<String, ImageEntry> images
 thor_server	ImageManifest.isEmpty	bool get isEmpty
-thor_server	ImageManifest.new	ImageManifest(Map<String, ImageEntry> images)
+thor_server	ImageManifest.new	ImageManifest(Map<String, ImageEntry> images, {RemoteImages? remote})
+thor_server	ImageManifest.remote	RemoteImages? remote
 thor_server	ImageManifest.toJson	Map<String, Object?> toJson()
+thor_server	ImageManifest.withRemote	ImageManifest withRemote(RemoteImages? remote)
 thor_server	ImageVariant	class
 thor_server	ImageVariant.new	ImageVariant({required int width, required String type, required String src})
 thor_server	ImageVariant.src	String src
@@ -3094,6 +3098,17 @@ thor_server	ReferrerPolicy.strictOrigin	ReferrerPolicy strictOrigin
 thor_server	ReferrerPolicy.strictOriginWhenCrossOrigin	ReferrerPolicy strictOriginWhenCrossOrigin
 thor_server	ReferrerPolicy.unsafeUrl	ReferrerPolicy unsafeUrl
 thor_server	ReferrerPolicy.value	String value
+thor_server	RemoteImages	class
+thor_server	RemoteImages.allows	bool allows(String url)
+thor_server	RemoteImages.new	RemoteImages({required List<String> origins, required List<int> widths, int quality = 80})
+thor_server	RemoteImages.originOf	String? originOf(String site)
+thor_server	RemoteImages.origins	List<String> origins
+thor_server	RemoteImages.path	String path
+thor_server	RemoteImages.quality	int quality
+thor_server	RemoteImages.toJson	Map<String, Object?> toJson()
+thor_server	RemoteImages.urlFor	String urlFor(String url, int width)
+thor_server	RemoteImages.variantsOf	Map<int, String> variantsOf(String url, {double slot = double.infinity})
+thor_server	RemoteImages.widths	List<int> widths
 thor_server	RenderContext	class
 thor_server	RenderContext.cspNonceToken	String? cspNonceToken
 thor_server	RenderContext.deferTimeout	Duration deferTimeout
@@ -17822,8 +17837,10 @@ thor_ui	ImageManifest.empty	ImageManifest empty
 thor_ui	ImageManifest.fromJson	ImageManifest.fromJson(Object? json)
 thor_ui	ImageManifest.images	Map<String, ImageEntry> images
 thor_ui	ImageManifest.isEmpty	bool get isEmpty
-thor_ui	ImageManifest.new	ImageManifest(Map<String, ImageEntry> images)
+thor_ui	ImageManifest.new	ImageManifest(Map<String, ImageEntry> images, {RemoteImages? remote})
+thor_ui	ImageManifest.remote	RemoteImages? remote
 thor_ui	ImageManifest.toJson	Map<String, Object?> toJson()
+thor_ui	ImageManifest.withRemote	ImageManifest withRemote(RemoteImages? remote)
 thor_ui	ImageManifestScope	class
 thor_ui	ImageManifestScope.manifest	ImageManifest manifest
 thor_ui	ImageManifestScope.maybeOf	ImageManifest? maybeOf(BuildContext context)
@@ -19072,6 +19089,17 @@ thor_ui	Region.id	String id
 thor_ui	Region.new	Region({Key? key, required String id, required Widget child, bool syncState = false, List<ThorState> syncStates = const []})
 thor_ui	Region.syncState	bool syncState
 thor_ui	Region.syncStates	List<ThorState> syncStates
+thor_ui	RemoteImages	class
+thor_ui	RemoteImages.allows	bool allows(String url)
+thor_ui	RemoteImages.new	RemoteImages({required List<String> origins, required List<int> widths, int quality = 80})
+thor_ui	RemoteImages.originOf	String? originOf(String site)
+thor_ui	RemoteImages.origins	List<String> origins
+thor_ui	RemoteImages.path	String path
+thor_ui	RemoteImages.quality	int quality
+thor_ui	RemoteImages.toJson	Map<String, Object?> toJson()
+thor_ui	RemoteImages.urlFor	String urlFor(String url, int width)
+thor_ui	RemoteImages.variantsOf	Map<int, String> variantsOf(String url, {double slot = double.infinity})
+thor_ui	RemoteImages.widths	List<int> widths
 thor_ui	ReorderCallback	typedef
 thor_ui	ReorderItemProxyDecorator	typedef
 thor_ui	ReorderLabels	class

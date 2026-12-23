@@ -1,4 +1,4 @@
-import 'package:thor_server/image_manifest.dart' show ImageEntry;
+import 'package:thor_server/image_manifest.dart' show ImageEntry, RemoteImages;
 import 'package:thor_style/thor_style.dart';
 
 import '../core/core.dart';
@@ -64,6 +64,11 @@ class ImageLoadError implements Exception {
 /// passes neither; with one, the other keeps the ratio), and a `srcset`
 /// of its WebP variants with `sizes`, so the browser downloads the
 /// smallest file that fills the slot.
+///
+/// An [Image.network] from a site in `thor.images.remote` gets that `srcset`
+/// too: the app's server makes the WebP of each width. It needs to know how
+/// the image is sized ([width], [height] or [sizes]): without any, the
+/// picture's own pixels size it, and it is left as it is.
 ///
 /// When there is a choice of files beyond the width (AVIF variants, or a
 /// [dark] picture) the image is a `<picture>`: `<source>`s the browser
@@ -142,7 +147,10 @@ class Image extends StatelessWidget implements ThorElementWidget, ThorBuiltIn {
 
   // web: not in Flutter.
   /// How wide the image is drawn (`sizes`). Default with a
-  /// finite [width]: that width, or the viewport when narrower.
+  /// finite [width]: that width, or the viewport when narrower. A lazy
+  /// picture of another site that fills its box (`width: double.infinity`
+  /// and a [height], or a [fit] with both infinite) asks for `auto`: the
+  /// browser measures the box, and one that can't takes the viewport.
   final String? sizes;
 
   // web: not in Flutter.
@@ -258,7 +266,9 @@ class Image extends StatelessWidget implements ThorElementWidget, ThorBuiltIn {
   }
 
   Widget _image(BuildContext context) {
-    final manifest = _asset ? ImageManifestScope.maybeOf(context) : null;
+    final scope = ImageManifestScope.maybeOf(context);
+    final manifest = _asset ? scope : null;
+    final remote = _asset ? null : scope?.remote;
     // web: a routed page has no `<base href>` (a form's `?/send` and a
     // `#anchor` must resolve against the page's own URL), so an asset's
     // relative name would load from under the page's path
@@ -285,7 +295,9 @@ class Image extends StatelessWidget implements ThorElementWidget, ThorBuiltIn {
     }
     final set = srcSet.isNotEmpty
         ? srcSet
-        : _variants(entry, 'image/webp', rooted);
+        : _asset
+        ? _variants(entry, 'image/webp', rooted)
+        : _remoteVariants(remote, src);
     final avif = srcSet.isNotEmpty
         ? const <int, String>{}
         : _variants(entry, 'image/avif', rooted);
@@ -293,6 +305,8 @@ class Image extends StatelessWidget implements ThorElementWidget, ThorBuiltIn {
         sizes ??
         (width != null && width!.isFinite
             ? '(min-width: ${cssPx(width!)}) ${cssPx(width!)}, 100vw'
+            : srcSet.isEmpty && set.isNotEmpty && !_asset && _measuredByBox
+            ? 'auto, 100vw'
             : '100vw');
     final scalesDown =
         fit == null && w != null && h != null && w.isFinite && h.isFinite;
@@ -301,7 +315,9 @@ class Image extends StatelessWidget implements ThorElementWidget, ThorBuiltIn {
         : entry != null
         ? _siteUrl(entry.src, rooted)
         : _assetName(src, rooted);
-    final darkWebp = _variants(darkEntry, 'image/webp', rooted);
+    final darkWebp = _asset || dark == null
+        ? _variants(darkEntry, 'image/webp', rooted)
+        : _remoteVariants(remote, dark!);
     // [darkFile]: the dark picture's file; [twin]: a copy hidden until the
     // theme switch shows it (deferred: never downloaded before).
     Map<String, String> imgAttributes({
@@ -492,6 +508,31 @@ class Image extends StatelessWidget implements ThorElementWidget, ThorBuiltIn {
       entry == null
       ? const {}
       : {for (final v in entry.ofType(type)) v.width: _siteUrl(v.src, rooted)};
+
+  // web: a `srcset` with widths changes the size the browser gives a picture
+  // no CSS sizes (its pixels over the density it chose), and `none` and
+  // `scaleDown` draw that size: those keep the original.
+  Map<int, String> _remoteVariants(RemoteImages? remote, String url) =>
+      remote == null ||
+          (width == null && height == null && sizes == null) ||
+          fit == BoxFit.none ||
+          fit == BoxFit.scaleDown
+      ? const {}
+      : remote.variantsOf(
+          url,
+          slot: sizes == null ? width ?? double.infinity : double.infinity,
+        );
+
+  // web: `sizes=auto` (lazy images only) makes the browser ignore the
+  // picture's own height, so only a box with a height of its own can ask for
+  // it: a finite one, or a parent's, which is what a [fit] in an infinite
+  // size is for.
+  bool get _measuredByBox =>
+      lazy &&
+      !priority &&
+      width == double.infinity &&
+      height != null &&
+      (height!.isFinite || fit != null);
 
   String _darkUrl(ImageEntry? darkEntry, bool rooted) => darkEntry != null
       ? _siteUrl(darkEntry.src, rooted)

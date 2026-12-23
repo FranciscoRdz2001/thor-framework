@@ -92,12 +92,14 @@ Lo que se publica es `build/server` junto con `build/public` y `build/images.jso
 | `PORT` | el puerto; la plantilla de `thor create` lo lee de ahí, como esperan Fly, Railway y Render |
 | `SECURE_COOKIES` | `true` fuerza `Secure` en las cookies y `false` lo quita; sin definir, sigue a la petición (HTTPS o `X-Forwarded-Proto`) |
 | `ISOLATES` | cuántos isolates; por omisión uno por núcleo, hasta 4 |
+| `THOR_IMAGE_CACHE` | la carpeta de las [fotos de otros sitios](componentes-contenido.md#fotos-de-otro-sitio) ya convertidas; por omisión `build/remote_images` |
 | `DART_VM_OPTIONS` | opciones de la VM; `build/run.sh` y el `Dockerfile` traen las que hacen falta con más de 4 isolates |
 
 - **Salud:** `GET /_thor/health` responde `200 {"status":"ok"}` mientras el servidor atiende y `503` al apagarse. `ThorServer(healthPath: null)` lo desactiva.
 - **Apagado limpio:** con `SIGTERM` o Ctrl-C, el servidor deja de aceptar conexiones, termina las peticiones en curso (hasta `shutdownTimeout`, 8 s) y sale.
 - **Compresión:** el servidor comprime con gzip el HTML y los archivos de texto. Para Brotli, pon delante un CDN o un proxy que lo haga (Caddy, nginx, Cloudflare).
 - **Caché de páginas:** una página con `cache:` comparte su HTML entre peticiones sin sesión ([Servidor y acciones](red-y-servidor.md#caché-y-metadatos)).
+- **Fotos de otros sitios:** con `thor.images.remote`, el servidor necesita `cwebp` y una carpeta donde escribir (hasta 512 MB; las más viejas salen primero). El `Dockerfile` de `thor deploy init` incluye ambos. Convertir usa CPU la primera vez que alguien pide una foto; con un CDN delante, solo esa vez.
 - **Detrás de un CDN:** un `LazyPiece` pide su parte en la misma ruta con `?thor-piece=<id>`. Configura el CDN para que incluya `thor-piece` en su clave de caché.
 
 ## `thor deploy init`

@@ -8614,7 +8614,7 @@
   "name": "Image",
   "topic": "texto",
   "summary": "Flutter's `Image` (`.network` / `.asset`) → `<img>`.",
-  "doc": "Flutter's `Image` (`.network` / `.asset`) → `<img>`.\n\n`// web:` on by default: `loading=\"lazy\"` and `decoding=\"async\"`.\nPass [width] and [height] when known to avoid layout shift (CLS).\n\nAn [Image.asset] the build knows (`web/images/`) gets them\nfrom the image manifest: its intrinsic `width`/`height` (when the app\npasses neither; with one, the other keeps the ratio), and a `srcset`\nof its WebP variants with `sizes`, so the browser downloads the\nsmallest file that fills the slot.\n\nWhen there is a choice of files beyond the width (AVIF variants, or a\n[dark] picture) the image is a `<picture>`: `<source>`s the browser\npicks from, and the `<img>`. One file is downloaded.",
+  "doc": "Flutter's `Image` (`.network` / `.asset`) → `<img>`.\n\n`// web:` on by default: `loading=\"lazy\"` and `decoding=\"async\"`.\nPass [width] and [height] when known to avoid layout shift (CLS).\n\nAn [Image.asset] the build knows (`web/images/`) gets them\nfrom the image manifest: its intrinsic `width`/`height` (when the app\npasses neither; with one, the other keeps the ratio), and a `srcset`\nof its WebP variants with `sizes`, so the browser downloads the\nsmallest file that fills the slot.\n\nAn [Image.network] from a site in `thor.images.remote` gets that `srcset`\ntoo: the app's server makes the WebP of each width. It needs to know how\nthe image is sized ([width], [height] or [sizes]): without any, the\npicture's own pixels size it, and it is left as it is.\n\nWhen there is a choice of files beyond the width (AVIF variants, or a\n[dark] picture) the image is a `<picture>`: `<source>`s the browser\npicks from, and the `<img>`. One file is downloaded.",
   "flutter": "widgets",
   "constructors": [
    {
@@ -8683,7 +8683,7 @@
       "type": "String?",
       "required": false,
       "default": null,
-      "doc": "How wide the image is drawn (`sizes`). Default with a finite [width]: that width, or the viewport when narrower."
+      "doc": "How wide the image is drawn (`sizes`). Default with a finite [width]: that width, or the viewport when narrower. A lazy picture of another site that fills its box (`width: double.infinity` and a [height], or a [fit] with both infinite) asks for `auto`: the browser measures the box, and one that can't takes the viewport."
      },
      {
       "name": "priority",
@@ -8781,7 +8781,7 @@
       "type": "String?",
       "required": false,
       "default": null,
-      "doc": "How wide the image is drawn (`sizes`). Default with a finite [width]: that width, or the viewport when narrower."
+      "doc": "How wide the image is drawn (`sizes`). Default with a finite [width]: that width, or the viewport when narrower. A lazy picture of another site that fills its box (`width: double.infinity` and a [height], or a [fit] with both infinite) asks for `auto`: the browser measures the box, and one that can't takes the viewport."
      },
      {
       "name": "priority",
