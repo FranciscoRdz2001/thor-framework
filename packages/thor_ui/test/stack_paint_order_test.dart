@@ -1,4 +1,5 @@
-// A Stack paints its children in order, as in Flutter.
+// A Stack paints its children in order and `StackFit.expand` keeps them
+// inside it, as in Flutter.
 @TestOn('vm')
 library;
 
@@ -121,6 +122,38 @@ void main() {
       ),
     );
     expect(css, isNot(contains('position:')));
+  });
+
+  for (final (name, stack) in [
+    (
+      'Stack',
+      const Stack(
+        fit: StackFit.expand,
+        children: [Image.network('/tall.png', semanticLabel: '')],
+      ),
+    ),
+    (
+      'IndexedStack',
+      const IndexedStack(
+        sizing: StackFit.expand,
+        children: [Image.network('/tall.png', semanticLabel: '')],
+      ),
+    ),
+  ]) {
+    test('$name: StackFit.expand is the size of its children', () async {
+      final css = await _cssOf('box', _named('box', stack));
+      // An automatic row would grow to the tallest child.
+      expect(css, contains('grid-template-rows: minmax(0, 1fr)'));
+      expect(css, contains('grid-template-columns: minmax(0, 1fr)'));
+    });
+  }
+
+  test('a loose Stack still takes the size of its children', () async {
+    final css = await _cssOf(
+      'box',
+      _named('box', const Stack(children: [Text('Hi')])),
+    );
+    expect(css, isNot(contains('grid-template')));
   });
 }
 
