@@ -25,6 +25,7 @@ library;
 
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/session.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
@@ -660,16 +661,56 @@ String engineEntry(
     for (final f in engineFeatures.entries) {
       if (f.value(source)) used.add(f.key);
     }
-    // `row.attribute(…)`, `row.length(…)` and `row.bind(…)`: the list's
-    // per-row attributes part (a `.bind(` that is not a row's only adds that
-    // small part).
+    // `row.attribute(…)`, `row.length(…)`, `row.color(…)`, `row.bind(…)` and
+    // `row.link(…)`: the list's per-row attributes part (a `.bind(` that is
+    // not a row's only adds that small part).
     if (source.contains('.attribute(') ||
         source.contains('.length(') ||
-        source.contains('.bind(')) {
+        source.contains('.color(') ||
+        source.contains('.bind(') ||
+        _linksRow(source)) {
       rowAttributes = true;
     }
   }
   return (used, rowAttributes);
+}
+
+// A `.link(` with something in it that is not a map: what `homeRoute.link()`
+// and `itemRoute.link({'id': 7})`, in most files of an app, are not.
+final _linkCall = RegExp(r'\.link\s*\(\s*[^\s){]');
+
+/// Whether [source] calls the `link(…)` of a list row. Every app has the one
+/// of a route and of the head (`html.link(rel: …)`); only the row's takes a
+/// `child:`.
+bool _linksRow(String source) {
+  if (!_linkCall.hasMatch(source)) return false;
+  // The tokens, not the text: a comment or a string is not a call, and each
+  // `(` knows its `)`.
+  var token = parseString(
+    content: source,
+    throwIfDiagnostics: false,
+  ).unit.beginToken;
+  for (; !token.isEof; token = token.next!) {
+    if (token.lexeme != 'link' ||
+        !const {'.', '?.'}.contains(token.previous?.lexeme) ||
+        token.next?.lexeme != '(') {
+      continue;
+    }
+    final open = token.next!;
+    final close = open.endGroup;
+    for (
+      var t = open.next;
+      t != null && t != close && !t.isEof;
+      t = (t.endGroup ?? t).next
+    ) {
+      if (t.lexeme == 'child' &&
+          t.next?.lexeme == ':' &&
+          const {'(', ','}.contains(t.previous?.lexeme)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 /// Whether [sources] have an `AnimatedList`: its lists keep a removed row

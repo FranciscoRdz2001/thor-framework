@@ -5,6 +5,7 @@ import 'package:build/build.dart';
 import 'package:build_test/build_test.dart';
 import 'package:test/test.dart';
 import 'package:thor_builder/src/app_entries.dart';
+import 'package:thor_engine/src/lite_bundle.dart' show litePartsFor;
 
 import 'support.dart';
 
@@ -848,6 +849,83 @@ class TickState extends ThorState {
     expect(used, contains('ListsFeature'));
     expect(rows, isTrue);
     expect(featuresOf(['Text("x")']).$2, isFalse);
+  });
+
+  group('row.link and row.color bring the per-row attributes part', () {
+    bool rows(String source) => featuresOf([source]).$2;
+    String list(String row) =>
+        'final w = Watch.list(s.items, itemKey: s.idOf, each: (row) => $row);';
+
+    for (final (name, row) in const [
+      ('a method', "row.link(s.urlOf, child: const Text('Open'))"),
+      ('a lambda', 'row.link((p) => p.url, newTab: true, child: open)'),
+      ('child first', 'row.link(child: open, s.urlOf)'),
+      ('a row that may be null', 'row?.link(s.urlOf, child: open)'),
+      (
+        'over several lines',
+        'row\n  .link(\n    // The page of the item.\n    s.urlOf,\n'
+            '    label: s.names[1],\n    child: open,\n  )',
+      ),
+      (
+        'around a link to a route',
+        'row.link(s.urlOf, child: Link(href: homeRoute.link(), child: open))',
+      ),
+    ]) {
+      test('row.link: $name', () => expect(rows(list(row)), isTrue));
+    }
+
+    test('row.link in the widget of a row, in a file with no list', () {
+      expect(
+        rows('''
+class ItemRow extends StatelessWidget {
+  const ItemRow(this.item, {super.key});
+  final WatchRow<Item, int> item;
+  @override
+  Widget build(BuildContext context) =>
+      item.link(s.urlOf, child: item.text(s.nameOf));
+}'''),
+        isTrue,
+      );
+    });
+
+    // Every app links to its routes: that must not ship the part.
+    for (final (name, source) in const [
+      ('a route', 'Link(href: homeRoute.link(), child: open)'),
+      ('its parameters', "Link(href: r.link({'id': 7}), child: open)"),
+      ('parameters in a variable', 'Link(href: r.link(values), child: open)'),
+      (
+        'parameters that name a child',
+        'Link(href: r.link(ids[f(child: 1)], a ? child : b), child: open)',
+      ),
+      ('the head', "html.link(rel: 'icon', href: '/favicon.svg')"),
+      ('a comment', '/// `row.link(s.urlOf, child: …)`\nLink(child: open)'),
+      ('a text', r"""Text('row.link(s.urlOf, child: open)')"""),
+      ('a name that ends like it', 'row.backlink(s.urlOf, child: open)'),
+    ]) {
+      test('not $name', () => expect(rows(list(source)), isFalse));
+    }
+
+    test('row.color', () {
+      expect(rows(list('Container(color: row.color((s) => s.hex))')), isTrue);
+      expect(rows(list('Container(color: Colors.red)')), isFalse);
+    });
+
+    test('and the engine of the app gets it', () {
+      final (used, attributes) = featuresOf([
+        list("row.link(s.urlOf, child: const Text('Open'))"),
+      ]);
+      expect(
+        litePartsFor(
+          stateJs: '',
+          engineEntry: engineEntry(
+            const [('package:app/s.dart', 's')],
+            features: used,
+            rowAttributes: attributes,
+          ),
+        ),
+        containsAll(['lists', 'attributes', 'row_attributes']),
+      );
+    });
   });
 
   test('AnimationsFeature only for a controller in a state', () {
