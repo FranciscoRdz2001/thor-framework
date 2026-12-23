@@ -82,6 +82,20 @@ class ChildRules {
     fillWidth: {'justify-self': 'stretch'},
   );
 
+  /// Stack: a non-positioned child after the first one, painted in its
+  /// place among the `Positioned` ones.
+  ///
+  /// `// web:` CSS paints every positioned box over the ones that are not,
+  /// whatever their order. `position: relative` moves nothing and puts the
+  /// child in the same pass, by order. No `z-index`: it would keep a
+  /// tooltip inside the child under what comes after the stack. A native
+  /// panel (`<dialog>`, a popover) gets [stack] instead: the browser places
+  /// it, and any `position` of the page would replace that.
+  static const stackInOrder = ChildRules(
+    all: {'grid-area': '1 / 1', 'position': 'relative'},
+    fillWidth: {'justify-self': 'stretch'},
+  );
+
   /// Aligned box / Align: loose constraints positioned with physical auto
   /// margins (`align-self: center` when centered), except for children that
   /// take the max width (stretched). A child that takes the max width up to

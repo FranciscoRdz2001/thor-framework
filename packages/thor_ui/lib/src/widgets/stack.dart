@@ -60,12 +60,26 @@ class Stack extends StatelessWidget
       'place-items': fit == StackFit.expand
           ? 'stretch'
           : (alignment.isKeyword ? alignment.placeItems : 'start'),
-      if (fit == StackFit.expand) ...{'width': '100%', 'height': '100%'},
+      if (fit == StackFit.expand) ..._expand,
       if (clipBehavior != Clip.none) 'overflow': clipBehavior.css,
     },
-    children: _aligned(children, alignment),
+    children: _inOrder(_aligned(children, alignment)),
   );
 }
+
+/// `StackFit.expand`: as big as the constraints allow, and its children the
+/// size of the stack.
+///
+/// `// web:` a grid's automatic tracks grow to their content, so a tall
+/// picture would make the row (and every other child) taller than the
+/// stack. `minmax(0, 1fr)` is the stack's size; with no height to fill, it
+/// is still the content's.
+const _expand = {
+  'width': '100%',
+  'height': '100%',
+  'grid-template-rows': 'minmax(0, 1fr)',
+  'grid-template-columns': 'minmax(0, 1fr)',
+};
 
 /// [children] with the stack's fractional [alignment] applied to the
 /// non-positioned ones, the technique `Align` uses: the cell's `place-items`
@@ -79,6 +93,18 @@ List<Widget> _aligned(List<Widget> children, AlignmentGeometry alignment) {
       _positioned(c) ? c : WrapWith(WrapData(css: css), child: c),
   ];
 }
+
+/// [children] painted in order ([ChildRules.stackInOrder]). The first one is
+/// under the rest already.
+List<Widget> _inOrder(List<Widget> children) => children.length < 2
+    ? children
+    : [
+        children.first,
+        for (final c in children.skip(1))
+          _positioned(c)
+              ? c
+              : ChildRulesScope(rules: ChildRules.stackInOrder, child: c),
+      ];
 
 /// The attribute that holds the shown child of an [IndexedStack].
 const _indexAttribute = AttributeName('data-stack-index');
@@ -171,7 +197,7 @@ class IndexedStack extends StatelessWidget
         'place-items': sizing == StackFit.expand
             ? 'stretch'
             : (alignment.isKeyword ? alignment.placeItems : 'start'),
-        if (sizing == StackFit.expand) ...{'width': '100%', 'height': '100%'},
+        if (sizing == StackFit.expand) ..._expand,
         if (clipBehavior != Clip.none) 'overflow': clipBehavior.css,
       },
       conditions: [
