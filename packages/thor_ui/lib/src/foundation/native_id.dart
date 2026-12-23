@@ -1,5 +1,5 @@
 import 'package:thor_engine/thor_engine.dart'
-    show ThorController, ThorState, keyToken, templateIntKey;
+    show DialogController, ThorController, ThorState, keyToken, templateIntKey;
 
 import '../core/core.dart';
 import 'dialog_scope.dart' show PresetDialogId;
@@ -67,10 +67,15 @@ String nativeId(
 
 /// The id [controller] gives to its [prefix] panel, or null when no
 /// `ThorState` field holds it (a trigger and its panel both ask).
+///
+/// A [DialogController] always gives `dlg-…`: its trigger does not know
+/// whether the panel is a dialog, a sheet or a drawer.
 String? derivedNativeId(String prefix, ThorController? controller) {
   if (controller == null) return null;
   final held = ThorState.controllerId(controller)?.$2;
-  return held == null ? null : '$prefix-${_identifier(held)}';
+  if (held == null) return null;
+  final kind = controller is DialogController ? 'dlg' : prefix;
+  return '$kind-${_identifier(held)}';
 }
 
 /// [text] as the characters of a plain identifier (`[A-Za-z0-9_-]`).
