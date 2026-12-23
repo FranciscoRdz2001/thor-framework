@@ -948,7 +948,8 @@ class DevCommand extends Command<int> with ProjectCommand {
     final path = devManifestPath(_app);
     var manifest = ImageManifest.empty;
     try {
-      manifest = ImagePipeline(_app, findEncoder: false).measure();
+      final pipeline = ImagePipeline(_app, findEncoder: false);
+      manifest = pipeline.measure().withRemote(pipeline.config.remoteImages);
     } on ThorException catch (e) {
       Say.warn(e.message);
     }

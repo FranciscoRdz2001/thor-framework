@@ -309,6 +309,31 @@ void main() {
       expect(docker, contains('webp imagemagick'));
     });
 
+    test('remote images take their encoder to the final image', () {
+      _monorepo();
+      String dockerfile(String thor) => planDeploy(
+        _project(
+          'apps/shop',
+          workspace: true,
+          thor: thor,
+          files: {'bin/server.dart': ''},
+        ),
+        DeployTarget.docker,
+      ).files['Dockerfile']!;
+      final docker = dockerfile(
+        'thor:\n  images:\n    remote: [cdn.example.com]\n',
+      );
+      final [build, last] = docker.split('FROM scratch');
+      expect(build, contains('--no-install-recommends webp'));
+      expect(build, contains(r'$(ldd /usr/bin/cwebp | grep'));
+      expect(last, contains('COPY --from=build /webp/ /\n'));
+      expect(last, contains('ENV PATH=/usr/bin THOR_IMAGE_CACHE=/tmp/'));
+      expect(
+        dockerfile('thor:\n  images:\n    quality: 80\n'),
+        isNot(contains('/webp')),
+      );
+    });
+
     test('the env schema names secrets and settings, never PORT', () {
       _monorepo();
       final shop = _project(

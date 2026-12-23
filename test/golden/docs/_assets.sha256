@@ -9,7 +9,7 @@ fb338ee59e4f462ae433557b3e5e729dfce7c98898a2ba79a45d85282e296bdc  ./en/architect
 2998e48f60e7539ef7a7c08b79d82185c9934e772240f652ae506a112eee9041  ./en/architecture/project-structure.md
 f364c05dd7d14a1bf90caeb69e88b512b0a185313ed08a0ed72de38f96302dfa  ./en/architecture/ui-layer.md
 41a9a5e72b995aa8dcbc9fbfe142de1c039743bcd54cd9c356aaaaf212dfc1ef  ./en/components/components-buttons.md
-730e8073dabb8d74abeaa81936887116cdd9ae118e913eae88a01383d169bfe3  ./en/components/components-content.md
+3b63fb3df0e50a066d4d0ade9003c50d9daac96e15c0b756eb61a22124422c78  ./en/components/components-content.md
 6ac06bfdf86f9d04c3db12c906a893b0bd08123ff22730833dd3dc627a8bff04  ./en/components/components-feedback.md
 098c491c7f8babb247d8e158155800e525f1726d7a9aad5ecd1747d15c5cfb85  ./en/components/components-inputs.md
 8ee6a91a50391468476ed7f31240a003e4050acae64ab35687403bf3beadcebf  ./en/components/components-navigation.md
@@ -52,9 +52,9 @@ acc53afdb42d53966e968bef9fb32861ed3db96ed23db8cfc7771e1187212e64  ./en/interface
 e1e4f5c2711f9de78ffa9cca2c0de47d6d4405a36fc245318c7e8d2032d559a7  ./en/interface/gestures.md
 3828a467f4e03f2cec57ca387ba534a0ec491e0272d9e84fd88ae143c38e2511  ./en/interface/localization.md
 1764fa82bcd3852f1722b31050c64d37eed8c82b0ffd84e59b1dbb6347948af0  ./en/interface/theme-and-styles.md
-ded00cb5c8557c88e6e654b01c9fea8b91658d5a4b50e045dafc8a193fd37fd9  ./en/llms-full.txt
+476c3ad0d77aae1cdbc441c43703b54abb4a35f631766ba6fa5a05c4c7d909be  ./en/llms-full.txt
 41ff2bcff99c3a5dd0db2379d558a496645dc348ee3a5e0e9cab70e67ac00932  ./en/llms.txt
-7d7ad0b14cbc3cc5c13d92d1f0483bacf1248fe17d66fd0594593a4df232b8e4  ./en/test-and-deploy/build-and-deploy.md
+da1f0fecba3c48748b621fadd743fb09472117b39f0584f277400002aa349fd6  ./en/test-and-deploy/build-and-deploy.md
 2f0c170b2df4a7979a16ce396e5f5e8b800ec95f46eff9500d23f8538236cd0b  ./en/test-and-deploy/cli.md
 1ed6762cf51d6fc3a84138456ab19471dd9a2573e6eab90a75b1e3f24fe3f010  ./en/test-and-deploy/seo.md
 be87c012c0532c3bc2e07ef6f9857e81ecdc45811c1c990e360dd3ea2a8afcc2  ./en/test-and-deploy/testing.md
@@ -102,7 +102,7 @@ d983b86c026f9453fc12b913f5acddd0a20659af029fa1c8eda5f6ddc5e42333  ./es/arquitect
 df4335d02ce88a47e623dfe44c64252f5eda504657d2155337c617abe90f46fc  ./es/arquitectura/patrones.md
 0e0ebd96f4c1bd8cc6cadf1d7dacb1289b7b0e95526e332a15431a2833178755  ./es/componentes/componentes-avisos.md
 554ea7b30b3d9758db2be8cd66315ee29c3fa84c2332394cbf7092e0a0874a09  ./es/componentes/componentes-botones.md
-e8aacc9a59c4315e61605900b00228b1588b7e915e0d8bd17e75a893eac2a80e  ./es/componentes/componentes-contenido.md
+52f7ddfd84bf15f15ce8c8307317d40b18aaacb4698334ef1e7d0e0f471ced63  ./es/componentes/componentes-contenido.md
 b72b07727ad1f46b5394a84f9645f8a48ec66d71e6c4bde5a3f70d40820a13af  ./es/componentes/componentes-entradas.md
 c8112f942f12e1b3eb01137c3104a8795888f0384c753155b29fb52d6dff69b3  ./es/componentes/componentes-navegacion.md
 f556a7e14f44c58de1639baf0b49977ad1d9beed07555b02e7d873820689f70d  ./es/componentes/componentes-seleccion.md
@@ -144,11 +144,11 @@ fb34e7a10e90a944c63d3e82958185a73b6672aaef91d09050beda25d88591fa  ./es/interfaz/
 9e73a758f6b36d4541eaf8e50699d56bfa378c11e53a30d512069d93f0216c95  ./es/interfaz/gestos.md
 fabe850952d0dcda3e069997da7d12ef2515a46a5b546b1c874fecd68d7b8211  ./es/interfaz/idiomas.md
 69003818fb771d16e8e3348162281d0e1a5624f2deab60474c9220194cd457f7  ./es/interfaz/tema-y-estilos.md
-a74fbda814fb4b2630e64d815311eb6ebc09e1dfba69ecf86eee489bf0c2e2b2  ./es/llms-full.txt
+8d29be18193b74884119cf6033dbac84b17e4b6a0e8a26470ab1193601a71f54  ./es/llms-full.txt
 52fe71d577a31d4418e6aac8ae53411b1e058135d7ef95ac8770691377dadd0b  ./es/llms.txt
 728f27bc1c3f35289e44abadc0190d5cb84c75b75df34766de3898f77f46f152  ./es/publicar/cli.md
 d0fa51bd1d6695bc8653b5e28141d37459f8f2c89ff25d99d59a6724e05d3f01  ./es/publicar/pruebas.md
-06b371951fc2e8e05cccde822a8f6637494f52dda70762ac65a3248b3b9f9d66  ./es/publicar/publicar.md
+1f126f3f1c2d37e3f2fc0e2b9f70d3b50907f3f7ced8454e3772b454eda5847d  ./es/publicar/publicar.md
 36d2abb67f4270fcd591bc1eb2adabd3da51af305c06403d56191d8167a5a59d  ./es/publicar/seo.md
 5146ed79b486cb9e1cdcdd7814cd22ae78e70ceb30fa06b4cd9a16cf121bc9e6  ./favicon.png
 08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7  ./fonts/ibm-plex-mono-latin-400-normal.1afad13b.woff2
@@ -156,7 +156,7 @@ d0fa51bd1d6695bc8653b5e28141d37459f8f2c89ff25d99d59a6724e05d3f01  ./es/publicar/
 3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62  ./fonts/inter-latin-wght-normal.ee755325.woff2
 23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f  ./fonts/LICENSE-IBM-Plex-Mono.txt
 3b0a5fca3d17942cde889069889dedbbbd075e9b599968c82a95f4d944e9b345  ./fonts/LICENSE-Inter.txt
-ded00cb5c8557c88e6e654b01c9fea8b91658d5a4b50e045dafc8a193fd37fd9  ./llms-full.txt
+476c3ad0d77aae1cdbc441c43703b54abb4a35f631766ba6fa5a05c4c7d909be  ./llms-full.txt
 41ff2bcff99c3a5dd0db2379d558a496645dc348ee3a5e0e9cab70e67ac00932  ./llms.txt
 236111a14c69b52a384f02fb2b5de63f03de571c6107f12f455ad6dc6d15d056  ./og.png
 f42e5d0d84d3b4e4f271faf7e57a82a94abd4f5737a82db2acdcaf6613896476  ./scripts/studio-code.372ed2d9.js

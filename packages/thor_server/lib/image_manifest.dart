@@ -15,6 +15,14 @@
 /// or a build without an encoder) still gives the sizes, so the page never
 /// shifts while an image loads.
 ///
+/// A server app that resizes the pictures of other sites also has `remote`
+/// ([RemoteImages]):
+///
+/// ```json
+/// {"version": 1, "images": {}, "remote": {
+///   "origins": ["https://cdn.example.com"], "widths": [640, 1280], "quality": 80}}
+/// ```
+///
 /// No `dart:io` here: the widget that reads it also compiles for the
 /// browser. Loading it from a file is `loadImageManifest` of
 /// `package:thor_server/thor_server.dart`.
@@ -22,8 +30,9 @@ library;
 
 /// Every image a build knows, by the name `Image.asset` uses.
 class ImageManifest {
-  /// A manifest with [images].
-  const ImageManifest(this.images);
+  /// A manifest with [images], and the pictures of other sites the server
+  /// resizes ([remote]).
+  const ImageManifest(this.images, {this.remote});
 
   /// No images: `Image.asset` renders what the app wrote.
   static const empty = ImageManifest({});
@@ -31,12 +40,20 @@ class ImageManifest {
   /// Name → its entry.
   final Map<String, ImageEntry> images;
 
+  /// The other sites whose pictures the app's server resizes
+  /// (`thor.images.remote`), or `null`.
+  final RemoteImages? remote;
+
+  /// The same images with another [remote].
+  ImageManifest withRemote(RemoteImages? remote) =>
+      ImageManifest(images, remote: remote);
+
   /// The entry of [name] (with or without a leading `/`), or `null`.
   ImageEntry? operator [](String name) =>
       images[name.startsWith('/') ? name.substring(1) : name];
 
-  /// Whether it knows no image.
-  bool get isEmpty => images.isEmpty;
+  /// Whether it knows no image, here or on another site.
+  bool get isEmpty => images.isEmpty && remote == null;
 
   /// Reads the JSON the build writes. A shape it doesn't know throws a
   /// [FormatException] naming the entry.
@@ -49,7 +66,7 @@ class ImageManifest {
     return ImageManifest({
       for (final MapEntry(:key, :value) in (json['images'] as Map).entries)
         key as String: ImageEntry._fromJson(key, value),
-    });
+    }, remote: RemoteImages._fromJson(json['remote']));
   }
 
   /// The JSON the build writes (keys sorted, so a rebuild of the same
@@ -60,6 +77,7 @@ class ImageManifest {
       for (final name in images.keys.toList()..sort())
         name: images[name]!.toJson(),
     },
+    'remote': ?remote?.toJson(),
   };
 }
 
@@ -166,4 +184,111 @@ class ImageVariant {
 
   /// Its JSON.
   Map<String, Object?> toJson() => {'width': width, 'type': type, 'src': src};
+}
+
+/// The pictures of other sites the app's server resizes: an `Image.network`
+/// from one of [origins] gets a `srcset` of URLs of the app, and the server
+/// fetches the original once, makes the WebP of the width asked for and
+/// keeps it.
+///
+/// It comes from the pubspec (`thor.images.remote`) through the manifest, so
+/// what the page writes and what the server answers are always the same.
+class RemoteImages {
+  /// The pictures of [origins] at [widths], as WebP of [quality].
+  const RemoteImages({
+    required this.origins,
+    required this.widths,
+    this.quality = 80,
+  });
+
+  /// Where the server answers them.
+  static const path = '/_thor/image';
+
+  /// The sites, as `https://cdn.example.com`: nothing else is ever fetched.
+  final List<String> origins;
+
+  /// The widths it makes, px, ascending. A picture narrower than one is
+  /// never enlarged.
+  final List<int> widths;
+
+  /// WebP quality, 1–100.
+  final int quality;
+
+  /// The origin [site] names: a host (`cdn.example.com`, https) or an origin
+  /// (`http://localhost:9000`). `null` when it is anything more.
+  static String? originOf(String site) {
+    final uri = Uri.tryParse(site.contains('://') ? site : 'https://$site');
+    if (uri == null ||
+        !(uri.isScheme('https') || uri.isScheme('http')) ||
+        !_host.hasMatch(uri.host) ||
+        uri.userInfo.isNotEmpty ||
+        (uri.path.isNotEmpty && uri.path != '/') ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    return uri.origin;
+  }
+
+  static final _host = RegExp(r'^[a-z0-9.\-]+$|^[0-9a-f:]+$');
+
+  /// Whether the server resizes the picture at [url]: it is on one of
+  /// [origins], and not an SVG or a GIF (they stay as they are).
+  bool allows(String url) {
+    if (!url.startsWith('http')) return false;
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        !(uri.isScheme('https') || uri.isScheme('http')) ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty) {
+      return false;
+    }
+    final file = uri.path.toLowerCase();
+    return !file.endsWith('.svg') &&
+        !file.endsWith('.gif') &&
+        origins.contains(uri.origin);
+  }
+
+  /// Width → URL of the picture at [url], for a `srcset`; empty when the
+  /// server doesn't resize it. Drawn at most [slot] px wide, only the widths
+  /// a screen can use: up to the first that fills it at three pixels per px.
+  Map<int, String> variantsOf(String url, {double slot = double.infinity}) {
+    if (!allows(url)) return const {};
+    final variants = <int, String>{};
+    for (final width in widths) {
+      variants[width] = urlFor(url, width);
+      if (width >= slot * 3) break;
+    }
+    return variants;
+  }
+
+  /// The app's URL of the picture at [url], [width] px wide.
+  static String urlFor(String url, int width) =>
+      // `:` and `/` are legal in a query, and there are many per page.
+      '$path?w=$width&src=${Uri.encodeQueryComponent(url).replaceAll('%3A', ':').replaceAll('%2F', '/')}';
+
+  static RemoteImages? _fromJson(Object? json) {
+    if (json == null) return null;
+    if (json case {
+      'origins': final List<Object?> origins,
+      'widths': final List<Object?> widths,
+      'quality': final int quality,
+    } when origins.every((o) => o is String) && widths.every((w) => w is int)) {
+      return RemoteImages(
+        origins: origins.cast(),
+        widths: widths.cast(),
+        quality: quality,
+      );
+    }
+    throw const FormatException(
+      'image manifest: "remote" needs origins, widths and quality',
+    );
+  }
+
+  /// Its JSON.
+  Map<String, Object?> toJson() => {
+    'origins': origins,
+    'widths': widths,
+    'quality': quality,
+  };
 }

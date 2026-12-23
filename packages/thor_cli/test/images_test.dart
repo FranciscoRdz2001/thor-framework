@@ -498,8 +498,26 @@ void main() {
       expect(c.declared, isTrue);
     });
 
+    test('remote: the sites the server resizes, for its manifest', () {
+      final c = config(
+        '  images:\n    widths: [320]\n    quality: 70\n'
+        '    remote: [cdn.example.com, "http://localhost:9000", '
+        'CDN.example.com]\n',
+      );
+      expect(c.remoteImages?.toJson(), {
+        'origins': ['https://cdn.example.com', 'http://localhost:9000'],
+        'widths': [320],
+        'quality': 70,
+      });
+      expect(config('  images:\n    quality: 70\n').remoteImages, isNull);
+    });
+
     for (final (yaml, what) in [
       ('  images: yes\n', 'must be a map'),
+      ('  images:\n    remote: cdn.example.com\n', 'must be a list'),
+      ('  images:\n    remote: ["*.example.com"]\n', 'no wildcard'),
+      ('  images:\n    remote: [example.com/photos]\n', 'no path'),
+      ('  images:\n    remote: [7]\n', 'is not a host'),
       ('  images:\n    widths: []\n', 'widths'),
       ('  images:\n    widths: [8]\n', 'widths'),
       ('  images:\n    widths: [a]\n', 'widths'),

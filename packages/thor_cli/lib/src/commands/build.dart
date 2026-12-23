@@ -105,7 +105,7 @@ Future<void> buildServer(
   if (public.existsSync()) public.deleteSync(recursive: true);
   public.createSync(recursive: true);
   copyPublicFiles(project, public.path);
-  await buildImages(project, public.path);
+  await buildImages(project, public.path, server: true);
   if (project.hasEngine) {
     await buildEngine(project, engine, out: 'build/public');
   }
@@ -133,13 +133,22 @@ Future<void> buildServer(
 /// The image step: the WebP variants of `web/images/` into
 /// [siteDir] and the manifest the renderer reads, at `build/images.json`
 /// (written even when empty, so a stale one never lingers). Its path.
-Future<String> buildImages(Project project, String siteDir) async {
+/// [server]: the app has one, which resizes the pictures of other sites
+/// (`thor.images.remote`); a static page keeps their originals.
+Future<String> buildImages(
+  Project project,
+  String siteDir, {
+  bool server = false,
+}) async {
   final pipeline = ImagePipeline(project);
   final names = pipeline.sources();
   if (names.isNotEmpty) Say.step('Images (${names.length})');
   final manifest = await pipeline.build(siteDir);
   final path = buildManifestPath(project);
-  writeImageManifest(manifest, path);
+  writeImageManifest(
+    server ? manifest.withRemote(pipeline.config.remoteImages) : manifest,
+    path,
+  );
   return path;
 }
 

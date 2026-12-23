@@ -1355,7 +1355,7 @@ Flutter's `ImageLoadingBuilder`: the widget shown while the image loads.
 
 Every image a build knows, by the name `Image.asset` uses.
 
-- `ImageManifest(Map<String, ImageEntry> images)` — A manifest with [images].
+- `ImageManifest(Map<String, ImageEntry> images, {RemoteImages? remote})` — A manifest with [images], and the pictures of other sites the server resizes ([remote]).
 - `ImageManifest.fromJson(Object? json)` — Reads the JSON the build writes. A shape it doesn't know throws a [FormatException] naming the entry.
 
 ### `ImageVariant` · class
@@ -1375,6 +1375,12 @@ Flutter's `InlineSpan`.
 A number the browser computes, written as text: a [Ratio] (the scale of a canvas, a share of its container) times [scale], as whole digits, then [suffix].
 
 - `RatioText(Ratio ratio, {Key? key, double scale = 100, String suffix = '%', TextStyle? style, String? semanticsLabel})` — The [ratio] times [scale] (`100`: a percentage), then [suffix].
+
+### `RemoteImages` · class
+
+The pictures of other sites the app's server resizes: an `Image.network` from one of [origins] gets a `srcset` of URLs of the app, and the server fetches the original once, makes the WebP of the width asked for and keeps it.
+
+- `RemoteImages({required List<String> origins, required List<int> widths, int quality = 80})` — The pictures of [origins] at [widths], as WebP of [quality].
 
 ### `RichText` · class
 
@@ -4411,7 +4417,7 @@ One image: its intrinsic size and the files the build made from it.
 
 Every image a build knows, by the name `Image.asset` uses.
 
-- `ImageManifest(Map<String, ImageEntry> images)` — A manifest with [images].
+- `ImageManifest(Map<String, ImageEntry> images, {RemoteImages? remote})` — A manifest with [images], and the pictures of other sites the server resizes ([remote]).
 - `ImageManifest.fromJson(Object? json)` — Reads the JSON the build writes. A shape it doesn't know throws a [FormatException] naming the entry.
 
 ### `ImageVariant` · class
