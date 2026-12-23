@@ -865,17 +865,6 @@
     // that click bubbling to a handling ancestor (a table row) would run the
     // action twice.
     if (type === 'click' && el !== o && o.tagName === 'INPUT' && (o.type === 'checkbox' || o.type === 'radio') && /(^|;)change:/.test(o.getAttribute('data-t-on') || '')) return;
-    const fn = fnOf(id, activate);
-    if (!fn) return;
-    // One `transitionend` per change, like Flutter's `onEnd`: the browser
-    // fires one per animated longhand. Wait for the last transition still
-    // running, and take those that end together (same task) once.
-    if (type === 'transitionend') {
-      if (el.__te || (el.getAnimations ? el.getAnimations() : []).some((a) => a.transitionProperty && a.playState === 'running')) return;
-      el.__te = 1;
-      setTimeout(() => { el.__te = 0; });
-    }
-    if (type === 'submit' || type === 'enter' || (type === 'click' && ((el.tagName === 'BUTTON' && el.type === 'submit') || plainLink(el, e)))) e.preventDefault();
     const fixed = el.getAttribute('data-tx');
     // The value comes from the element that was acted on: a control's own, or
     // (input / change / enter) from the field inside a handling ancestor; a
@@ -892,6 +881,26 @@
       : t === 'SELECT' || t === 'TEXTAREA' ? src.value
       : typeof e.detail === 'string' ? e.detail
       : null;
+    // Read before the state wakes: waking wires its bindings, which write the
+    // state's own value on the control. What the visitor chose stays on it, as
+    // in every later event, until the method says otherwise (a click alone
+    // chooses nothing).
+    const { value: chosen, checked } = src;
+    const fn = fnOf(id, activate);
+    if (!fn) return;
+    if (type !== 'click') {
+      if (src.value !== chosen) src.value = chosen;
+      if (src.checked !== checked) src.checked = checked;
+    }
+    // One `transitionend` per change, like Flutter's `onEnd`: the browser
+    // fires one per animated longhand. Wait for the last transition still
+    // running, and take those that end together (same task) once.
+    if (type === 'transitionend') {
+      if (el.__te || (el.getAnimations ? el.getAnimations() : []).some((a) => a.transitionProperty && a.playState === 'running')) return;
+      el.__te = 1;
+      setTimeout(() => { el.__te = 0; });
+    }
+    if (type === 'submit' || type === 'enter' || (type === 'click' && ((el.tagName === 'BUTTON' && el.type === 'submit') || plainLink(el, e)))) e.preventDefault();
     batch(() => fn(fixed == null ? value : el.hasAttribute('data-txv') ? `${fixed}~${value ?? ''}` : fixed));
     if (type === 'enter' && el.hasAttribute('data-t-clear') && t === 'INPUT') {
       o.value = '';
