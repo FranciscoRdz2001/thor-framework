@@ -7094,6 +7094,7 @@ thor_ui	ChildRules.positionsWithMargins	bool get positionsWithMargins
 thor_ui	ChildRules.row	ChildRules row
 thor_ui	ChildRules.splitVerticalMargin	CssDeclarations splitVerticalMargin(CssDeclarations css)
 thor_ui	ChildRules.stack	ChildRules stack
+thor_ui	ChildRules.stackInOrder	ChildRules stackInOrder
 thor_ui	ChildRules.widthInsideMargins	CssDeclarations widthInsideMargins(CssDeclarations css)
 thor_ui	ChildRulesScope	class
 thor_ui	ChildRulesScope.buildChild	Widget buildChild(InheritedElement element)

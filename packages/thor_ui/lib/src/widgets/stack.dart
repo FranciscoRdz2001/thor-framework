@@ -63,7 +63,7 @@ class Stack extends StatelessWidget
       if (fit == StackFit.expand) ...{'width': '100%', 'height': '100%'},
       if (clipBehavior != Clip.none) 'overflow': clipBehavior.css,
     },
-    children: _aligned(children, alignment),
+    children: _inOrder(_aligned(children, alignment)),
   );
 }
 
@@ -79,6 +79,18 @@ List<Widget> _aligned(List<Widget> children, AlignmentGeometry alignment) {
       _positioned(c) ? c : WrapWith(WrapData(css: css), child: c),
   ];
 }
+
+/// [children] painted in order ([ChildRules.stackInOrder]). The first one is
+/// under the rest already.
+List<Widget> _inOrder(List<Widget> children) => children.length < 2
+    ? children
+    : [
+        children.first,
+        for (final c in children.skip(1))
+          _positioned(c)
+              ? c
+              : ChildRulesScope(rules: ChildRules.stackInOrder, child: c),
+      ];
 
 /// The attribute that holds the shown child of an [IndexedStack].
 const _indexAttribute = AttributeName('data-stack-index');

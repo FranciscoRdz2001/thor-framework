@@ -118,11 +118,18 @@ class _ThorElement {
   final Map<String, String>? attributes;
   final List<Widget> children;
 
+  /// Placed by the browser when it opens, not by the parent.
+  bool get _nativePanel =>
+      tag == 'dialog' || (attributes?.containsKey('popover') ?? false);
+
   Widget render(BuildContext context, ChildRulesScope? scope) {
-    final parent = scope?.rules;
     // Data of the wrappers directly around this element (Expanded, a folded
     // margin, Opacity…): compiled into the same class instead of a second one.
     final wrap = scope?.pending;
+    final rules = scope?.rules;
+    final parent = identical(rules, ChildRules.stackInOrder) && _nativePanel
+        ? ChildRules.stack
+        : rules;
     // A wrapper's tag replaces a container's (`Link` makes a Text's span an
     // `<a>`); an element that can't change tag (an icon's svg, an image, a
     // control) keeps its own and is nested in the wrapper's tag instead.
